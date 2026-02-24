@@ -9,7 +9,7 @@
       Iniciar sesión
     </div>
 
-    <v-form validate-on="submit lazy" @submit.prevent="submit">
+    <v-form validate-on="submit lazy" @submit.prevent="login">
       <!-- USER -->
       <v-text-field
         v-model="userName"
@@ -33,6 +33,14 @@
         class="mt-2"
       />
 
+      <v-alert
+        v-if="errorMessage"
+        type="error"
+        class="mt-4"
+      >
+        {{ errorMessage }}
+      </v-alert>
+      
       <v-btn
         :loading="loading"
         class="mt-4"
@@ -47,20 +55,52 @@
 </template>
 <script setup>
 import { ref } from 'vue'
+import axios from '../config/axios'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
 
 const userName = ref('')
 const password = ref('')
-const showPassword = ref(false)
+const errorMessage = ref('')
 const loading = ref(false)
+const showPassword = ref(false)
 
 const rules = [
   value => !!value || 'Campo requerido'
 ]
 
-async function submit () {
+const login = async() => {
+  errorMessage.value = ''
   loading.value = true
-  setTimeout(() => {
+  
+  try {
+    if (!userName.value || !password.value) {
+      errorMessage.value = "Completar los datos correctamente"
+      return
+    }
+    
+    const response = await axios.post('/login', {
+      email: userName.value,
+      password: password.value
+    })
+
+    console.log('Respuesta completa:', response.data)
+    console.log('Valor de acceso:', response.data.acceso)
+    console.log('Tipo de acceso:', typeof response.data.acceso)
+    
+    if (response.data.acceso && response.data.token) {
+      localStorage.setItem('token', response.data.token)
+      await router.push('/home')
+    } else {
+      errorMessage.value = 'Usuario o contraseña incorrectos'
+    }
+      
+  } catch(error) {
+    console.error('Error en login:', error)
+    errorMessage.value = "Ocurrió un error al conectarse con el servidor"
+  } finally {
     loading.value = false
-  }, 1000)
+  }
 }
 </script>
